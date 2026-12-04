@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VestingVault Workbench</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div>
+          <h1>VestingVault Workbench</h1>
+          <p class="subtitle">Local Hardhat + MetaMask interactive testing console</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="network-badge" class="badge badge-neutral">Checking network...</span>
+          <button id="btn-switch-network" class="btn btn-secondary hidden" type="button">
+            Switch to Hardhat (31337)
+          </button>
+          <button id="btn-connect" class="btn btn-primary" type="button">Connect MetaMask</button>
+          <button id="btn-redeploy" class="btn btn-accent" type="button">
+            Re-deploy Token + Vault
+          </button>
+        </div>
+      </header>
+
+      <section class="grid-4">
+        <div class="card">
+          <div class="card-label">Connected Wallet</div>
+          <div id="wallet-address" class="mono value-sm">Not connected</div>
+          <div class="meta-row">
+            <span id="wallet-role" class="badge badge-neutral">Read-only</span>
+            <span id="wallet-eth" class="muted">0 ETH</span>
+          </div>
+          <div id="wallet-tst" class="muted">0 TST</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Deployed Contracts</div>
+          <div class="kv">
+            <span class="muted">Token:</span>
+            <span id="token-address" class="mono">-</span>
+          </div>
+          <div class="kv">
+            <span class="muted">Vault:</span>
+            <span id="vault-address" class="mono">-</span>
+          </div>
+          <div class="kv">
+            <span class="muted">Owner:</span>
+            <span id="vault-owner" class="mono">-</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Vault Accounting</div>
+          <div class="kv">
+            <span class="muted">Vault Balance:</span>
+            <strong id="vault-balance">0 TST</strong>
+          </div>
+          <div class="kv">
+            <span class="muted">Allocated:</span>
+            <strong id="vault-allocated">0 TST</strong>
+          </div>
+          <div class="kv">
+            <span class="muted">Unallocated:</span>
+            <strong id="vault-unallocated">0 TST</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Chain Clock</div>
+          <div id="chain-time-human" class="value-sm">-</div>
+          <div id="chain-time-unix" class="mono muted">Unix: -</div>
+          <div class="meta-row">
+            <span id="schedule-count" class="muted">Schedules: 0</span>
+            <button id="btn-refresh" class="btn btn-xs btn-secondary" type="button">Refresh</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card time-bar">
+        <div>
+          <strong>Hardhat Time Travel</strong>
+          <span class="muted">Fast-forward local blockchain time to test cliff, linear unlock, and revocation.</span>
+        </div>
+        <div class="time-buttons">
+          <button class="btn btn-secondary btn-sm" data-jump="30" type="button">+30s</button>
+          <button class="btn btn-secondary btn-sm" data-jump="300" type="button">+5m</button>
+          <button class="btn btn-secondary btn-sm" data-jump="3600" type="button">+1h</button>
+          <button class="btn btn-secondary btn-sm" data-jump="86400" type="button">+1d</button>
+          <button class="btn btn-secondary btn-sm" data-jump="2592000" type="button">+30d</button>
+          <div class="inline-input">
+            <input id="custom-jump" type="number" min="1" value="60" aria-label="Custom seconds" />
+            <button id="btn-custom-jump" class="btn btn-secondary btn-sm" type="button">
+              +Seconds
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <form id="create-form" class="card form-card">
+          <h2>Create Vesting Schedule <span class="badge badge-owner">Owner Only</span></h2>
+
+          <label>
+            Beneficiary Address
+            <input
+              id="input-beneficiary"
+              type="text"
+              placeholder="0x..."
+              required
+              autocomplete="off"
+            />
+          </label>
+          <div class="chip-row">
+            <span class="muted">Quick fill:</span>
+            <button type="button" class="chip" data-addr="0x70997970C51812dc3A010C7d01b50e0d17dc79C8">
+              Hardhat #1
+            </button>
+            <button type="button" class="chip" data-addr="0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC">
+              Hardhat #2
+            </button>
+            <button type="button" class="chip" id="chip-self">Connected Wallet</button>
+          </div>
+
+          <div class="row-2">
+            <label>
+              Amount (TST)
+              <input id="input-amount" type="number" min="0.000001" step="any" value="1000" required />
+            </label>
+            <label>
+              Start Time
+              <select id="input-start-mode">
+                <option value="now">Now (current block time)</option>
+                <option value="-60">1 min ago (retroactive)</option>
+                <option value="60">1 min in future</option>
+                <option value="custom">Custom Unix timestamp</option>
+              </select>
+            </label>
+          </div>
+
+          <label id="custom-start-wrap" class="hidden">
+            Custom Start (Unix seconds)
+            <input id="input-custom-start" type="number" min="0" />
+          </label>
+
+          <div class="row-2">
+            <div>
+              <label>
+                Cliff (seconds)
+                <input id="input-cliff" type="number" min="0" value="30" required />
+              </label>
+              <div class="chip-row">
+                <button type="button" class="chip" data-cliff="0">0s</button>
+                <button type="button" class="chip" data-cliff="30">30s</button>
+                <button type="button" class="chip" data-cliff="60">60s</button>
+                <button type="button" class="chip" data-cliff="86400">1d</button>
+              </div>
+            </div>
+
+            <div>
+              <label>
+                Duration (seconds)
+                <input id="input-duration" type="number" min="1" value="120" required />
+              </label>
+              <div class="chip-row">
+                <button type="button" class="chip" data-duration="120">120s</button>
+                <button type="button" class="chip" data-duration="300">5m</button>
+                <button type="button" class="chip" data-duration="3600">1h</button>
+                <button type="button" class="chip" data-duration="2592000">30d</button>
+              </div>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="input-revocable" type="checkbox" checked />
+            <span>Revocable by owner</span>
+          </label>
+
+          <button class="btn btn-primary" type="submit">Create Schedule</button>
+        </form>
+
+        <div class="card form-card">
+          <h2>Token &amp; Vault Housekeeping</h2>
+
+          <form id="fund-form" class="sub-form">
+            <label>
+              Fund Vault with TST
+              <div class="inline-action">
+                <input id="input-fund-amount" type="number" min="0.000001" step="any" value="5000" required />
+                <button class="btn btn-secondary" type="submit">Send to Vault</button>
+              </div>
+            </label>
+          </form>
+
+          <form id="transfer-form" class="sub-form">
+            <label>
+              Send TST to Any Wallet
+              <input id="input-transfer-to" type="text" placeholder="Recipient 0x..." required />
+            </label>
+            <div class="inline-action">
+              <input id="input-transfer-amount" type="number" min="0.000001" step="any" value="500" required />
+              <button class="btn btn-secondary" type="submit">Transfer TST</button>
+            </div>
+          </form>
+
+          <form id="withdraw-form" class="sub-form">
+            <label>
+              Withdraw Unallocated Tokens <span class="badge badge-owner">Owner Only</span>
+              <div class="inline-action">
+                <input id="input-withdraw-to" type="text" placeholder="Recipient 0x... (defaults to connected)" />
+                <button class="btn btn-secondary" type="submit">Withdraw Surplus</button>
+              </div>
+            </label>
+          </form>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2>Vesting Schedules</h2>
+          <span class="muted">Anyone can click Release; tokens always go to the Beneficiary.</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Beneficiary</th>
+                <th>Status</th>
+                <th>Progress</th>
+                <th>Total</th>
+                <th>Vested</th>
+                <th>Released</th>
+                <th>Releasable</th>
+                <th>Timing (s)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="schedules-body">
+              <tr>
+                <td colspan="10" class="empty">No schedules created yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2>Activity Log</h2>
+          <button id="btn-clear-log" class="btn btn-xs btn-secondary" type="button">Clear</button>
+        </div>
+        <div id="activity-log" class="log-box"></div>
+      </section>
+    </div>
+
+    <script type="module" src="/bundle.js"></script>
+  </body>
+</html>

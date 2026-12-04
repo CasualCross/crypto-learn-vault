@@ -32,3 +32,9 @@
 
 # Ephemeral local Hardhat Ignition deployments
 /ignition/deployments/chain-31337/
+
+# Generated frontend bundle & local deployment metadata
+/frontend/public/bundle.js
+/frontend/public/bundle.js.map
+/frontend/public/artifacts.json
+/frontend/public/deployment.json
